@@ -160,7 +160,7 @@ func (a *app) openServerWizard() {
 			row(
 				d.Label{Text: "内存和配置会写入 user_jvm_args.txt 与 server.properties。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				d.PushButton{AssignTo: &nextBtn, Text: "下一步：概览与输出", MinSize: d.Size{Width: 190}, OnClicked: func() {
-					if !w.applyProperty(true) {
+					if !w.applyProperty(false) {
 						return
 					}
 					w.tabs.SetCurrentIndex(1)
@@ -245,7 +245,9 @@ func (a *app) openServerWizard() {
 		w.loadProperty()
 	}
 	a.updatePackPreview()
-	if dlg.Run() != walk.DlgCmdOK || !w.accepted {
+	code := dlg.Run()
+	a.clearPackWizardControls()
+	if code != walk.DlgCmdOK || !w.accepted {
 		return
 	}
 }
@@ -398,7 +400,7 @@ func (w *serverWizard) updateSummary() {
 }
 
 func (w *serverWizard) finish(dlg *walk.Dialog) {
-	if !w.applyProperty(true) {
+	if !w.applyProperty(false) {
 		return
 	}
 	if w.installCore.Checked() {
@@ -493,4 +495,16 @@ func boolText(value bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+func (a *app) clearPackWizardControls() {
+	a.packOut = nil
+	a.packName = nil
+	a.packVersion = nil
+	a.packAddVersion = nil
+	a.packFormat = nil
+	a.packPreview = nil
+	a.packClean = nil
+	a.packScripts = nil
+	a.packServerCfg = nil
 }
