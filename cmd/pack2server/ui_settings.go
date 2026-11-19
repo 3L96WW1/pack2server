@@ -241,7 +241,12 @@ func (a *app) openSettings() {
 					}
 					dlg.Accept()
 					if themeChanged {
-						walk.MsgBox(a.mw, "主题已保存", "主题将在下次启动 Pack2Server 时生效。", walk.MsgBoxOK|walk.MsgBoxIconInformation)
+						applyThemeDefaults(newSettings.Theme)
+						if brush, err := walk.NewSolidColorBrush(uiPageBackground); err == nil {
+							a.mw.SetBackground(brush)
+						}
+						applyThemeToContent(a.tabs)
+						walk.MsgBox(a.mw, "主题已应用", "内容和主要控件已切换主题；部分 Windows 原生控件会在重启后完全生效。", walk.MsgBoxOK|walk.MsgBoxIconInformation)
 					}
 				}},
 			),

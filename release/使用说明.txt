@@ -1,10 +1,10 @@
-Pack2Server 1.4.3 — Windows x64
+Pack2Server 1.4.4 — Windows x64
 ================================
 
 这是一个把 Minecraft 客户端整合包整理成服务端整合包的工具，另带独立 Mod 清理功能。
 支持 Windows 10/11 x64，以及 Windows Server 2022/2025 Desktop Experience。Server Core 不支持。
 
-1.4.2 新增：选择 Mod 后点“下一步：配置服务端”，可配置内存、端口、描述、飞行、白名单等，并自动下载安装匹配的 Forge/NeoForge/Fabric 服务端核心（需要 Java）。自动标记“已确认保留（服务端必需）”分类；转换流程改为多页向导，完整 server.properties 可视化编辑，输出设置移到概览页；新增设置中心、Java 自动下载、主题、HTTP 代理和 MOTD 颜色预设；NeoForge 自动下载失败时支持手动安装器；核心安装失败仍可继续生成无核心包；核心页提供 HTTP 代理提示和网络设置入口。
+1.4.2 新增：选择 Mod 后点“下一步：配置服务端”，可配置内存、端口、描述、飞行、白名单等，并自动下载安装匹配的 Forge/NeoForge/Fabric 服务端核心（需要 Java）。自动标记“已确认保留（服务端必需）”分类；转换流程改为多页向导，完整 server.properties 可视化编辑，输出设置移到概览页；新增设置中心、Java 自动下载、主题、HTTP 代理和 MOTD 颜色预设；NeoForge 自动下载失败时支持手动安装器；核心安装失败仍可继续生成无核心包；核心页提供 HTTP 代理提示和网络设置入口；深色主题覆盖内容卡片、表格和输入框。
 
 启动
 ----
