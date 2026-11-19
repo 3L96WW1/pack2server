@@ -4,7 +4,7 @@
 
 Pack2Server 是一个 Windows 原生桌面工具，用来把客户端整合包快速整理成可部署的服务端整合包，并提供独立的 Mod 清理模式。它只处理整合包文件，不修改源整合包。
 
-当前版本：**1.0.1（Windows x64）**
+当前版本：**1.0.2（Windows x64）**
 
 ---
 
@@ -83,7 +83,8 @@ Pack2Server 的目标是减少手工工作，而不是替代启动测试。自�
 - 覆盖输出时保留旧版本备份；
 - 大型临时文件优先放到用户缓存目录，避免塞满 Linux 的 /tmp；
 - Windows 启动脚本兼容 Java 8 读取 `user_jvm_args.txt`；
-- 源包已有 `server.properties` 时检查 `online-mode=false`、RCON 等风险配置。
+- 源包已有 `server.properties` 时检查 `online-mode=false`、RCON 等风险配置；
+- 自动清理 PCL、HMCL、BakaXL 等客户端启动器目录。
 
 
 ---

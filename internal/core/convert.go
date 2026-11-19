@@ -212,6 +212,7 @@ func isClientJunk(rel string) bool {
 	switch top {
 	case "shaderpacks", "resourcepacks", "screenshots", "saves", "logs", "crash-reports",
 		"backups", "downloads", ".cache", "local", "replay_recordings", "journeymap",
+		"pcl", "hmcl", "bakaxl", "prismlauncher", "multimc",
 		"xaero", "xaerominimap", "xaeroworldmap", "essential", "sodium", "iris",
 		"oculus", "embeddium", "rubidium":
 		return true

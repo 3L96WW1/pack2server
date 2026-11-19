@@ -1,4 +1,4 @@
-Pack2Server 1.0.1 — Windows x64
+Pack2Server 1.0.2 — Windows x64
 ================================
 
 这是一个把 Minecraft 客户端整合包整理成服务端整合包的工具，另带独立 Mod 清理功能。

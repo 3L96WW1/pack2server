@@ -741,3 +741,12 @@ func TestBatchScriptReadsJVMArgs(t *testing.T) {
 		t.Fatal("batch script does not read JVM args for Java 8")
 	}
 }
+
+func TestPCLClientLauncherDirectoryIsRemoved(t *testing.T) {
+	if !isClientJunk("PCL/config.json") {
+		t.Fatal("PCL launcher directory should be treated as client junk")
+	}
+	if !isClientJunk("HMCL/accounts.json") {
+		t.Fatal("HMCL launcher directory should be treated as client junk")
+	}
+}
