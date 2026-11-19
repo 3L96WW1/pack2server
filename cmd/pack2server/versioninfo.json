@@ -1,7 +1,7 @@
 {
   "FixedFileInfo": {
-    "FileVersion": {"Major": 1, "Minor": 0, "Patch": 2, "Build": 0},
-    "ProductVersion": {"Major": 1, "Minor": 0, "Patch": 2, "Build": 0},
+    "FileVersion": {"Major": 1, "Minor": 1, "Patch": 0, "Build": 0},
+    "ProductVersion": {"Major": 1, "Minor": 1, "Patch": 0, "Build": 0},
     "FileFlagsMask": "3f",
     "FileFlags": "00",
     "FileOS": "040004",
@@ -12,12 +12,12 @@
     "Comments": "Minecraft client modpack to dedicated server pack converter",
     "CompanyName": "Pack2Server",
     "FileDescription": "Pack2Server - 客户端整合包转服务端工具",
-    "FileVersion": "1.0.2.0",
+    "FileVersion": "1.1.0.0",
     "InternalName": "Pack2Server",
     "LegalCopyright": "Copyright © 2026 Pack2Server",
     "OriginalFilename": "Pack2Server.exe",
     "ProductName": "Pack2Server",
-    "ProductVersion": "1.0.2"
+    "ProductVersion": "1.1.0"
   },
   "VarFileInfo": {
     "Translation": {"LangID": "0804", "CharsetID": "04B0"}

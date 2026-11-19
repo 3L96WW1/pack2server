@@ -8,7 +8,7 @@ import (
 )
 
 // Version is the application version shown by the UI and CLI.
-const Version = "1.0.2"
+const Version = "1.1.0"
 
 // OutputFormat controls how a generated pack is written.
 type OutputFormat string
@@ -141,7 +141,57 @@ func (p *Pack) Close() error {
 	return removeTempDir(p.tempDir)
 }
 
-// ConvertOptions configures client-pack-to-server-pack conversion.
+// ServerSettings controls the generated server.properties and JVM memory args.
+type ServerSettings struct {
+	MemoryMin          string
+	MemoryMax          string
+	Port               int
+	MOTD               string
+	MaxPlayers         int
+	OnlineMode         bool
+	AllowFlight        bool
+	WhiteList          bool
+	PVP                bool
+	CommandBlocks      bool
+	Difficulty         string
+	ViewDistance       int
+	SimulationDistance int
+	LevelName          string
+	Gamemode           string
+}
+
+// DefaultServerSettings returns safe defaults for a fresh server.
+func DefaultServerSettings() ServerSettings {
+	return ServerSettings{
+		MemoryMin:          "4G",
+		MemoryMax:          "4G",
+		Port:               25565,
+		MOTD:               "Pack2Server Server",
+		MaxPlayers:         20,
+		OnlineMode:         true,
+		AllowFlight:        false,
+		WhiteList:          false,
+		PVP:                true,
+		CommandBlocks:      true,
+		Difficulty:         "normal",
+		ViewDistance:       10,
+		SimulationDistance: 10,
+		LevelName:          "world",
+		Gamemode:           "survival",
+	}
+}
+
+// CoreInstallOptions controls optional automatic server-core installation.
+type CoreInstallOptions struct {
+	Install          bool
+	AutoDownload     bool
+	Loader           string
+	LoaderVersion    string
+	MinecraftVersion string
+	InstallerPath    string
+	JavaPath         string
+}
+
 type ConvertOptions struct {
 	OutputDir  string
 	Name       string
@@ -156,6 +206,11 @@ type ConvertOptions struct {
 	GenerateScripts       bool
 	GenerateServerConfig  bool
 
+	// Settings controls the generated server.properties and JVM memory args.
+	Settings *ServerSettings
+	// Core optionally downloads and installs the matching server core.
+	Core *CoreInstallOptions
+
 	// Overwrite allows replacing an existing target.
 	Overwrite bool
 	Progress  ProgressFunc
@@ -163,14 +218,16 @@ type ConvertOptions struct {
 
 // ConvertResult summarizes a conversion.
 type ConvertResult struct {
-	OutputPath   string
-	PackageName  string
-	Format       OutputFormat
-	ModsRemoved  []*Mod
-	ModsKept     int
-	FilesWritten int
-	Warnings     []string
-	FinishedAt   time.Time
+	OutputPath    string
+	PackageName   string
+	Format        OutputFormat
+	ModsRemoved   []*Mod
+	ModsKept      int
+	FilesWritten  int
+	CoreInstalled bool
+	CoreName      string
+	Warnings      []string
+	FinishedAt    time.Time
 }
 
 // ModsSession is an opened collection of standalone mod files.

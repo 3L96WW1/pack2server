@@ -254,6 +254,10 @@ func (a *app) startModsScan() {
 }
 
 func (a *app) startConvertPack() {
+	a.openServerWizard()
+}
+
+func (a *app) startConvertPackWith(settings *core.ServerSettings, coreOpts *core.CoreInstallOptions) {
 	if a.busy {
 		return
 	}
@@ -297,6 +301,8 @@ func (a *app) startConvertPack() {
 		RemoveClientResources: a.packClean.Checked(),
 		GenerateScripts:       a.packScripts.Checked(),
 		GenerateServerConfig:  a.packServerCfg.Checked(),
+		Settings:              settings,
+		Core:                  coreOpts,
 		Overwrite:             overwrite,
 		Progress:              a.reportProgress,
 	}
@@ -386,6 +392,9 @@ func (a *app) startCleanMods() {
 
 func (a *app) convertMessage(result *core.ConvertResult) string {
 	msg := fmt.Sprintf("服务端整合包已生成：\n%s\n\n保留 %d 个 Mod，剔除 %d 个，写入 %d 个文件。", result.OutputPath, result.ModsKept, len(result.ModsRemoved), result.FilesWritten)
+	if result.CoreInstalled {
+		msg += "\n\n已安装服务端核心：" + result.CoreName
+	}
 	if len(result.Warnings) > 0 {
 		msg += "\n\n需要留意（完整内容见 Pack2Server-report.txt）：\n" + firstWarnings(result.Warnings, 5)
 	}

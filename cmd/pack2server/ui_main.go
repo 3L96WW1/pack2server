@@ -317,7 +317,7 @@ func (a *app) packPage(outputDir string) d.TabPage {
 				d.Label{Text: "首次启动前请备份；自动识别不可能覆盖所有 Mod。", TextColor: hintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				d.PushButton{
 					AssignTo:  &a.packConvertBtn,
-					Text:      "生成服务端整合包",
+					Text:      "下一步：配置服务端",
 					MinSize:   d.Size{Width: 168, Height: 34},
 					Font:      d.Font{Family: uiFontFamily, PointSize: 10, Bold: true},
 					OnClicked: a.startConvertPack,

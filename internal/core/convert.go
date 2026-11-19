@@ -19,6 +19,14 @@ func (p *Pack) Convert(opts ConvertOptions) (*ConvertResult, error) {
 	if opts.Format != FormatZip && opts.Format != FormatFolder {
 		return nil, errors.New("未知输出格式")
 	}
+	settings := DefaultServerSettings()
+	if opts.Settings != nil {
+		settings = *opts.Settings
+	}
+	settings.MOTD = strings.TrimSpace(settings.MOTD)
+	if err := settings.Validate(); err != nil {
+		return nil, fmt.Errorf("服务端设置无效: %w", err)
+	}
 	target, err := OutputTarget(opts.OutputDir, pkg, opts.Format)
 	if err != nil {
 		return nil, err
@@ -104,7 +112,23 @@ func (p *Pack) Convert(opts ConvertOptions) (*ConvertResult, error) {
 		items = append(items, ZipItem{Rel: g.Rel, Abs: g.Abs, Mode: g.Mode})
 		filesWritten++
 	}
+	coreResult := &CoreInstallResult{}
+	if opts.Core != nil && opts.Core.Install {
+		coreResult, err = InstallServerCore(buildDir, *opts.Core, opts.Progress)
+		if err != nil {
+			return nil, err
+		}
+		if coreResult.Installed {
+			warnings = append(warnings, fmt.Sprintf("已安装服务端核心: %s %s", coreResult.Loader, coreResult.Version))
+			items, err = collectBuildDirItems(buildDir)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	items = dedupeZipItems(items)
 	sort.Slice(items, func(i, j int) bool { return items[i].Rel < items[j].Rel })
+	filesWritten = len(items)
 
 	var artifact string
 	if opts.Format == FormatFolder {
@@ -136,14 +160,16 @@ func (p *Pack) Convert(opts ConvertOptions) (*ConvertResult, error) {
 		buildDir = "" // ownership moved to target
 	}
 	return &ConvertResult{
-		OutputPath:   target,
-		PackageName:  pkg,
-		Format:       opts.Format,
-		ModsRemoved:  removed,
-		ModsKept:     len(kept),
-		FilesWritten: filesWritten,
-		Warnings:     dedupeStrings(warnings),
-		FinishedAt:   time.Now(),
+		OutputPath:    target,
+		PackageName:   pkg,
+		Format:        opts.Format,
+		ModsRemoved:   removed,
+		ModsKept:      len(kept),
+		FilesWritten:  filesWritten,
+		CoreInstalled: coreResult.Installed,
+		CoreName:      coreResult.Loader + " " + coreResult.Version,
+		Warnings:      dedupeStrings(warnings),
+		FinishedAt:    time.Now(),
 	}, nil
 }
 
@@ -179,11 +205,21 @@ type generatedFile struct {
 func (p *Pack) generatedFiles(buildDir string, opts ConvertOptions, pkg string, removed, kept []*Mod, warnings []string) ([]generatedFile, []string) {
 	var files []generatedFile
 	var extraWarnings []string
-	add := func(rel string, data []byte, mode os.FileMode) {
-		if _, err := os.Stat(filepath.Join(buildDir, filepath.FromSlash(rel))); err == nil {
-			return
-		}
+	settings := DefaultServerSettings()
+	if opts.Settings != nil {
+		settings = *opts.Settings
+	}
+	settings.MOTD = strings.TrimSpace(settings.MOTD)
+	if err := settings.Validate(); err != nil {
+		return nil, []string{"服务端设置无效: " + err.Error()}
+	}
+	add := func(rel string, data []byte, mode os.FileMode, overwrite bool) {
 		path := filepath.Join(buildDir, filepath.FromSlash(rel))
+		if !overwrite {
+			if _, err := os.Stat(path); err == nil {
+				return
+			}
+		}
 		if err := writeBytes(path, data, mode); err != nil {
 			extraWarnings = append(extraWarnings, fmt.Sprintf("生成 %s 失败: %v", rel, err))
 			return
@@ -192,17 +228,24 @@ func (p *Pack) generatedFiles(buildDir string, opts ConvertOptions, pkg string, 
 	}
 
 	if opts.GenerateServerConfig {
-		add("server.properties", []byte(defaultServerProperties(pkg)), 0o644)
-		add("eula.txt", []byte("# 首次启动前请阅读 https://aka.ms/MinecraftEULA 并将 eula=false 改为 eula=true\neula=false\n"), 0o644)
-		add("user_jvm_args.txt", []byte("-Xms4G\n-Xmx4G\n"), 0o644)
+		var existingProperties []byte
+		for rel, entry := range p.Entries {
+			if strings.EqualFold(filepathBase(rel), "server.properties") {
+				existingProperties, _ = os.ReadFile(entry.Abs)
+				break
+			}
+		}
+		add("server.properties", BuildServerProperties(existingProperties, settings), 0o644, true)
+		add("eula.txt", []byte("# 首次启动前请阅读 https://aka.ms/MinecraftEULA 并将 eula=false 改为 eula=true\neula=false\n"), 0o644, false)
+		add("user_jvm_args.txt", []byte(jvmArgs(settings)), 0o644, true)
 	}
 	if opts.GenerateScripts {
-		add("start-server.bat", []byte(startBatScript(p.Loader)), 0o644)
-		add("start-server.sh", []byte(startShellScript(p.Loader)), 0o755)
+		add("start-server.bat", []byte(startBatScript(p.Loader)), 0o644, false)
+		add("start-server.sh", []byte(startShellScript(p.Loader)), 0o755, false)
 	}
 	readme := buildReadme(p, pkg, removed, kept, warnings, opts)
-	add("Pack2Server-服务端说明.txt", []byte(readme), 0o644)
-	add("Pack2Server-report.txt", []byte(buildReport(p, pkg, removed, kept, warnings, opts)), 0o644)
+	add("Pack2Server-服务端说明.txt", []byte(readme), 0o644, true)
+	add("Pack2Server-report.txt", []byte(buildReport(p, pkg, removed, kept, warnings, opts)), 0o644, true)
 	return files, extraWarnings
 }
 
@@ -419,4 +462,43 @@ func checkServerProperties(entries map[string]*FileEntry) []string {
 		return warnings
 	}
 	return nil
+}
+
+func jvmArgs(s ServerSettings) string {
+	return "-Xms" + strings.TrimSpace(s.MemoryMin) + "\n-Xmx" + strings.TrimSpace(s.MemoryMax) + "\n"
+}
+
+func dedupeZipItems(items []ZipItem) []ZipItem {
+	byKey := make(map[string]ZipItem, len(items))
+	for _, item := range items {
+		byKey[pathLookupKey(item.Rel)] = item
+	}
+	out := make([]ZipItem, 0, len(byKey))
+	for _, item := range byKey {
+		out = append(out, item)
+	}
+	return out
+}
+
+func collectBuildDirItems(dir string) ([]ZipItem, error) {
+	var items []ZipItem
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		items = append(items, ZipItem{Rel: filepath.ToSlash(rel), Abs: path, Mode: info.Mode()})
+		return nil
+	})
+	return items, err
 }

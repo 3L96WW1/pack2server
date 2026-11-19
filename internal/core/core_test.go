@@ -750,3 +750,91 @@ func TestPCLClientLauncherDirectoryIsRemoved(t *testing.T) {
 		t.Fatal("HMCL launcher directory should be treated as client junk")
 	}
 }
+
+func TestServerSettingsValidationAndProperties(t *testing.T) {
+	settings := DefaultServerSettings()
+	settings.Port = 25566
+	settings.MOTD = "Hello Pack2Server"
+	settings.MaxPlayers = 42
+	settings.OnlineMode = false
+	settings.AllowFlight = true
+	settings.WhiteList = true
+	settings.PVP = false
+	settings.CommandBlocks = false
+	settings.Difficulty = "hard"
+	settings.ViewDistance = 12
+	settings.SimulationDistance = 8
+	settings.LevelName = "testworld"
+	settings.Gamemode = "creative"
+	if err := settings.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	existing := []byte("# keep me\nserver-port=25565\ncustom-key=keep\n")
+	got := string(BuildServerProperties(existing, settings))
+	for _, want := range []string{
+		"custom-key=keep", "server-port=25566", "motd=Hello Pack2Server",
+		"max-players=42", "online-mode=false", "allow-flight=true",
+		"white-list=true", "pvp=false", "enable-command-block=false",
+		"difficulty=hard", "view-distance=12", "simulation-distance=8",
+		"level-name=testworld", "gamemode=creative",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+}
+
+func TestCoreInstallerURLs(t *testing.T) {
+	forge, err := coreInstallerURL("Forge", "1.20.1", "47.2.0")
+	if err != nil || !strings.Contains(forge, "forge-1.20.1-47.2.0-installer.jar") {
+		t.Fatalf("forge url: %q, %v", forge, err)
+	}
+	neo, err := coreInstallerURL("NeoForge", "1.21.1", "21.1.0")
+	if err != nil || !strings.Contains(neo, "neoforge-21.1.0-installer.jar") {
+		t.Fatalf("neoforge url: %q, %v", neo, err)
+	}
+	if _, err := coreInstallerURL("Quilt", "1.20.1", "0.23.1"); err == nil {
+		t.Fatal("expected Quilt manual-install error")
+	}
+}
+
+func TestConvertWritesConfiguredServerProperties(t *testing.T) {
+	root := makeClientPack(t)
+	p, err := OpenPack(root, ScanOptions{Online: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	settings := DefaultServerSettings()
+	settings.Port = 25577
+	settings.MOTD = "Pack2Server Test"
+	settings.MaxPlayers = 31
+	settings.AllowFlight = true
+	settings.MemoryMin = "2G"
+	settings.MemoryMax = "6G"
+	out := t.TempDir()
+	result, err := p.Convert(ConvertOptions{
+		OutputDir: out, Name: "Configured", Format: FormatFolder,
+		Settings: &settings, GenerateServerConfig: true, RemoveClientResources: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	props, err := os.ReadFile(filepath.Join(result.OutputPath, "server.properties"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(props)
+	for _, want := range []string{"server-port=25577", "motd=Pack2Server Test", "max-players=31", "allow-flight=true"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in server.properties:\n%s", want, text)
+		}
+	}
+	jvm, err := os.ReadFile(filepath.Join(result.OutputPath, "user_jvm_args.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(jvm) != "-Xms2G\n-Xmx6G\n" {
+		t.Fatalf("jvm args = %q", jvm)
+	}
+}
