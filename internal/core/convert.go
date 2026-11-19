@@ -274,19 +274,6 @@ func isClientJunk(rel string) bool {
 	return false
 }
 
-func defaultServerProperties(pkg string) string {
-	return "motd=" + pkg + " Server\n" +
-		"server-port=25565\n" +
-		"max-players=20\n" +
-		"online-mode=true\n" +
-		"view-distance=10\n" +
-		"simulation-distance=10\n" +
-		"enable-command-block=true\n" +
-		"allow-flight=false\n" +
-		"white-list=false\n" +
-		"level-name=world\n"
-}
-
 func buildReadme(p *Pack, pkg string, removed, kept []*Mod, warnings []string, opts ConvertOptions) string {
 	var b strings.Builder
 	b.WriteString("Pack2Server 服务端整合包\n")

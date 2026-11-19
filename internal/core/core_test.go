@@ -838,3 +838,45 @@ func TestConvertWritesConfiguredServerProperties(t *testing.T) {
 		t.Fatalf("jvm args = %q", jvm)
 	}
 }
+
+func TestConvertInstallsCoreWithFakeJava(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("fake java shell script test")
+	}
+	root := makeClientPack(t)
+	p, err := OpenPack(root, ScanOptions{Online: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	dir := t.TempDir()
+	fakeJava := filepath.Join(dir, "java")
+	script := "#!/usr/bin/env bash\nprintf 'core-installed\\n' > core.txt\n"
+	if err := os.WriteFile(fakeJava, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	installer := filepath.Join(dir, "forge-installer.jar")
+	if err := os.WriteFile(installer, []byte("fake"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out := t.TempDir()
+	result, err := p.Convert(ConvertOptions{
+		OutputDir: out, Name: "WithCore", Format: FormatFolder,
+		Settings:             func() *ServerSettings { s := DefaultServerSettings(); return &s }(),
+		GenerateServerConfig: true,
+		Core: &CoreInstallOptions{
+			Install: true, AutoDownload: false, Loader: "Forge",
+			LoaderVersion: "47.2.0", MinecraftVersion: "1.20.1",
+			InstallerPath: installer, JavaPath: fakeJava,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.CoreInstalled {
+		t.Fatal("core was not marked installed")
+	}
+	if _, err := os.Stat(filepath.Join(result.OutputPath, "core.txt")); err != nil {
+		t.Fatalf("fake core output missing: %v", err)
+	}
+}
