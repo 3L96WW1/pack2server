@@ -1,0 +1,15 @@
+# Build outputs
+dist/
+release/*.zip
+
+# Local toolchains and temporary files
+.tools/
+*.tmp
+*.test
+*.log
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
