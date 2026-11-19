@@ -126,7 +126,10 @@ func (a *app) openServerWizard() {
 						d.LineEdit{AssignTo: &w.javaPath, Text: a.settings.JavaPath, CueBanner: "留空使用 PATH 中的 java", MinSize: d.Size{Width: 170}},
 						d.PushButton{Text: "浏览...", MinSize: d.Size{Width: 74}, OnClicked: w.chooseJava},
 					),
-					d.Label{Text: "自动下载超时可点“下载页”用浏览器下载，再在“安装器”中选择本地文件；手动修改版本会有二次确认。", TextColor: uiHintColor, EllipsisMode: d.EllipsisEnd},
+					row(
+						d.Label{Text: "下载超时：点「网络设置」填写 HTTP 代理，或点「下载页」手动下载后在「安装器」中选择本地文件。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+						d.PushButton{Text: "网络设置", MinSize: d.Size{Width: 90}, OnClicked: a.openSettings},
+					),
 				},
 			},
 			d.GroupBox{

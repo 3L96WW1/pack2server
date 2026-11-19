@@ -55,7 +55,7 @@ func InstallServerCore(targetDir string, opts CoreInstallOptions, progress Progr
 			progress(Progress{Stage: "下载服务端核心", Done: 0, Total: 1, Message: url})
 		}
 		if err := downloadOne(url, installer); err != nil {
-			return nil, fmt.Errorf("下载 %s 安装器失败: %w", loader, err)
+			return nil, fmt.Errorf("下载 %s 安装器失败: %w\n\n请在 Pack2Server「设置 → 常规 → HTTP 代理」填写可用代理（例如 http://127.0.0.1:7890），保存后重启再试；也可以打开下载页手动下载安装器，在向导中选择本地文件。\n下载地址：%s", loader, err, url)
 		}
 		cleanupInstaller = true
 	} else {
