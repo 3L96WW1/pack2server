@@ -82,7 +82,7 @@ func (m *modTableModel) SetChecked(row int, checked bool) error {
 	if row < 0 || row >= len(m.rows) {
 		return nil
 	}
-	if m.rows[row].Mod.ServerRequired || m.rows[row].Mod.KeepConfirmed {
+	if m.rows[row].Mod.ServerRequired {
 		return nil
 	}
 	m.rows[row].Checked = checked
@@ -114,9 +114,9 @@ func (m *modTableModel) SetStatusFilter(filter string) {
 func modMatchesStatus(mod *core.Mod, filter string) bool {
 	switch filter {
 	case "auto":
-		return mod.AutoRemove && mod.Removable && !mod.KeepConfirmed
+		return mod.AutoRemove && mod.Removable && !mod.ServerRequired
 	case "confirmed":
-		return mod.KeepConfirmed
+		return mod.ServerRequired
 	case "unknown":
 		return mod.Side == core.SideUnknown
 	case "client":
@@ -148,34 +148,9 @@ func (m *modTableModel) applyFilter() {
 	}
 }
 
-func (m *modTableModel) ConfirmKeep(indexes []int) {
-	for _, index := range indexes {
-		if index >= 0 && index < len(m.rows) {
-			m.rows[index].Mod.KeepConfirmed = true
-			m.rows[index].Checked = false
-		}
-	}
-	m.PublishRowsReset()
-	if m.onChange != nil {
-		m.onChange()
-	}
-}
-
-func (m *modTableModel) UnconfirmKeep(indexes []int) {
-	for _, index := range indexes {
-		if index >= 0 && index < len(m.rows) {
-			m.rows[index].Mod.KeepConfirmed = false
-		}
-	}
-	m.PublishRowsReset()
-	if m.onChange != nil {
-		m.onChange()
-	}
-}
-
 func (m *modTableModel) SelectAuto() {
 	for _, row := range m.all {
-		row.Checked = !row.Mod.KeepConfirmed && row.Mod.AutoRemove && row.Mod.Removable
+		row.Checked = row.Mod.AutoRemove && row.Mod.Removable
 	}
 	m.PublishRowsReset()
 	if m.onChange != nil {
@@ -185,7 +160,7 @@ func (m *modTableModel) SelectAuto() {
 
 func (m *modTableModel) SelectAllRemovable() {
 	for _, row := range m.all {
-		row.Checked = !row.Mod.KeepConfirmed && row.Mod.Removable
+		row.Checked = row.Mod.Removable
 	}
 	m.PublishRowsReset()
 	if m.onChange != nil {
@@ -243,8 +218,11 @@ func (m *modTableModel) Counts() (client, server, both, unknown, auto int) {
 }
 
 func modStatusText(mod *core.Mod) string {
-	if mod.KeepConfirmed {
-		return "已确认保留"
+	if mod.ServerRequired {
+		if mod.Conflict != "" {
+			return "已确认保留 · 冲突"
+		}
+		return "已确认保留 · 服务端必需"
 	}
 	if mod.Conflict != "" {
 		return "冲突 · 请确认"
@@ -280,7 +258,7 @@ func modSummary(mods []*core.Mod) string {
 		if m.AutoRemove && m.Removable {
 			auto++
 		}
-		if m.KeepConfirmed {
+		if m.ServerRequired {
 			confirmed++
 		}
 	}

@@ -327,7 +327,7 @@ func buildReport(p *Pack, pkg string, removed, kept []*Mod, warnings []string, o
 	b.WriteString("状态\t文件名\t名称\t版本\t依据\n")
 	for _, m := range p.Mods {
 		status := "保留"
-		if m.KeepConfirmed {
+		if m.ServerRequired {
 			status = "已确认保留"
 		}
 		if containsMod(removed, m) {
