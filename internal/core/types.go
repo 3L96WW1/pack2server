@@ -8,7 +8,7 @@ import (
 )
 
 // Version is the application version shown by the UI and CLI.
-const Version = "1.4.1"
+const Version = "1.4.2"
 
 // OutputFormat controls how a generated pack is written.
 type OutputFormat string
@@ -212,6 +212,9 @@ type ConvertOptions struct {
 	Settings *ServerSettings
 	// Core optionally downloads and installs the matching server core.
 	Core *CoreInstallOptions
+
+	// ContinueWithoutCore keeps the generated pack when core installation fails.
+	ContinueWithoutCore bool
 
 	// Overwrite allows replacing an existing target.
 	Overwrite bool

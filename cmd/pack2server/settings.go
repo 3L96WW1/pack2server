@@ -23,6 +23,7 @@ type appSettings struct {
 	UseModrinth         bool   `json:"use_modrinth"`
 	DefaultAutoDownload bool   `json:"default_auto_download"`
 	HTTPProxy           string `json:"http_proxy"`
+	ContinueWithoutCore bool   `json:"continue_without_core"`
 }
 
 var settingMemoryRE = regexp.MustCompile(`(?i)^[1-9][0-9]*[MG]$`)
@@ -37,6 +38,7 @@ func defaultAppSettings() appSettings {
 		ConfirmOverwrite:    true,
 		UseModrinth:         true,
 		DefaultAutoDownload: true,
+		ContinueWithoutCore: true,
 	}
 }
 

@@ -116,7 +116,11 @@ func (p *Pack) Convert(opts ConvertOptions) (*ConvertResult, error) {
 	if opts.Core != nil && opts.Core.Install {
 		coreResult, err = InstallServerCore(buildDir, *opts.Core, opts.Progress)
 		if err != nil {
-			return nil, err
+			if !opts.ContinueWithoutCore {
+				return nil, err
+			}
+			warnings = append(warnings, "自动安装服务端核心失败，已继续生成无核心包: "+err.Error())
+			coreResult = &CoreInstallResult{}
 		}
 		if coreResult.Installed {
 			warnings = append(warnings, fmt.Sprintf("已安装服务端核心: %s %s", coreResult.Loader, coreResult.Version))

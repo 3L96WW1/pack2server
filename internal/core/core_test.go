@@ -901,3 +901,32 @@ func TestMOTDDefaultsAndColors(t *testing.T) {
 		t.Fatal("expected 16 Minecraft colors")
 	}
 }
+
+func TestConvertContinuesWhenCoreFails(t *testing.T) {
+	root := makeClientPack(t)
+	p, err := OpenPack(root, ScanOptions{Online: false})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	out := t.TempDir()
+	result, err := p.Convert(ConvertOptions{
+		OutputDir: out, Name: "NoCore", Format: FormatFolder,
+		GenerateServerConfig: true,
+		ContinueWithoutCore:  true,
+		Core: &CoreInstallOptions{
+			Install: true, AutoDownload: false, Loader: "Forge",
+			LoaderVersion: "47.2.0", MinecraftVersion: "1.20.1",
+			JavaPath: filepath.Join(out, "missing-java.exe"),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.CoreInstalled {
+		t.Fatal("core should not be installed")
+	}
+	if len(result.Warnings) == 0 {
+		t.Fatal("expected a core failure warning")
+	}
+}

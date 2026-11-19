@@ -305,6 +305,7 @@ func (a *app) startConvertPackWith(settings *core.ServerSettings, coreOpts *core
 		GenerateServerConfig:  a.packServerCfg.Checked(),
 		Settings:              settings,
 		Core:                  coreOpts,
+		ContinueWithoutCore:   a.settings.ContinueWithoutCore,
 		Overwrite:             overwrite,
 		Progress:              a.reportProgress,
 	}

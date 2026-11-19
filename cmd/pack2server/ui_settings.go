@@ -19,7 +19,7 @@ func (a *app) openSettings() {
 	s := a.settings
 	var dlg *walk.Dialog
 	var outEdit, memMin, memMax, portEdit, javaEdit, proxyEdit *walk.LineEdit
-	var autoOpen, confirmOverwrite, useModrinth, autoDownload *walk.CheckBox
+	var autoOpen, confirmOverwrite, useModrinth, autoDownload, continueWithoutCore *walk.CheckBox
 	var themeCombo, javaMajor *walk.ComboBox
 	var javaStatus *walk.Label
 	var saveBtn, cancelBtn *walk.PushButton
@@ -100,6 +100,7 @@ func (a *app) openSettings() {
 									d.CheckBox{AssignTo: &confirmOverwrite, Text: "覆盖已有输出前询问确认", Checked: s.ConfirmOverwrite},
 									d.CheckBox{AssignTo: &useModrinth, Text: "默认使用 Modrinth 指纹联网识别", Checked: s.UseModrinth},
 									d.CheckBox{AssignTo: &autoDownload, Text: "默认自动下载服务端核心安装器", Checked: s.DefaultAutoDownload},
+									d.CheckBox{AssignTo: &continueWithoutCore, Text: "核心安装失败时仍生成无核心包", Checked: s.ContinueWithoutCore},
 								},
 							},
 						},
@@ -208,6 +209,7 @@ func (a *app) openSettings() {
 					newSettings.ConfirmOverwrite = confirmOverwrite.Checked()
 					newSettings.UseModrinth = useModrinth.Checked()
 					newSettings.DefaultAutoDownload = autoDownload.Checked()
+					newSettings.ContinueWithoutCore = continueWithoutCore.Checked()
 					switch themeCombo.CurrentIndex() {
 					case 1:
 						newSettings.Theme = "light"
