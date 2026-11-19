@@ -203,8 +203,6 @@ func (m *modTableModel) Counts() (client, server, both, unknown, auto int) {
 		switch row.Mod.Side {
 		case core.SideClient:
 			client++
-		case core.SideServer:
-			server++
 		case core.SideBoth:
 			both++
 		default:
@@ -243,13 +241,11 @@ func modStatusText(mod *core.Mod) string {
 }
 
 func modSummary(mods []*core.Mod) string {
-	client, server, both, unknown, auto, confirmed := 0, 0, 0, 0, 0, 0
+	client, both, unknown, auto, confirmed := 0, 0, 0, 0, 0
 	for _, m := range mods {
 		switch m.Side {
 		case core.SideClient:
 			client++
-		case core.SideServer:
-			server++
 		case core.SideBoth:
 			both++
 		default:
@@ -262,8 +258,8 @@ func modSummary(mods []*core.Mod) string {
 			confirmed++
 		}
 	}
-	return fmt.Sprintf("共 %d 个 Mod · 自动剔除 %d · 已确认保留 %d · 仅客户端 %d · 服务端必需 %d · 双端 %d · 未知 %d",
-		len(mods), auto, confirmed, client, server, both, unknown)
+	return fmt.Sprintf("共 %d 个 Mod · 自动剔除 %d · 已确认保留 %d · 仅客户端 %d · 双端 %d · 未知 %d",
+		len(mods), auto, confirmed, client, both, unknown)
 }
 
 func statusFilterValue(index int) string {
