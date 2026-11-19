@@ -34,6 +34,7 @@ type app struct {
 	packSelected   *walk.Label
 	packSearch     *walk.LineEdit
 	packTable      *walk.TableView
+	packFilter     *walk.ComboBox
 	packOut        *walk.LineEdit
 	packName       *walk.LineEdit
 	packVersion    *walk.LineEdit
@@ -55,6 +56,7 @@ type app struct {
 	modSelected   *walk.Label
 	modSearch     *walk.LineEdit
 	modTable      *walk.TableView
+	modFilter     *walk.ComboBox
 	modOut        *walk.LineEdit
 	modName       *walk.LineEdit
 	modVersion    *walk.LineEdit
@@ -254,10 +256,23 @@ func (a *app) packPage(outputDir string) d.TabPage {
 						d.PushButton{Text: "全选可移除", MinSize: d.Size{Width: 100}, OnClicked: func() { a.packModel.SelectAllRemovable() }},
 						d.PushButton{Text: "全不选", MinSize: d.Size{Width: 76}, OnClicked: func() { a.packModel.Clear() }},
 					),
+					row(
+						d.Label{Text: "保留分类：", MinSize: d.Size{Width: 70}},
+						d.PushButton{Text: "确认保留", MinSize: d.Size{Width: 92}, OnClicked: func() { a.confirmKeepSelected(a.packModel, a.packTable, true) }},
+						d.PushButton{Text: "取消保留", MinSize: d.Size{Width: 92}, OnClicked: func() { a.confirmKeepSelected(a.packModel, a.packTable, false) }},
+						d.Label{Text: "选中行后标记；已确认保留的 Mod 会被锁定，不参与剔除", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+						d.Label{Text: "筛选", MinSize: d.Size{Width: 42}},
+						d.ComboBox{AssignTo: &a.packFilter, Model: []string{"全部", "自动剔除", "已确认保留", "未知", "仅客户端"}, CurrentIndex: 0, MinSize: d.Size{Width: 110}, OnCurrentIndexChanged: func() {
+							if a.packModel != nil && a.packFilter != nil {
+								a.packModel.SetStatusFilter(statusFilterValue(a.packFilter.CurrentIndex()))
+							}
+						}},
+					),
 					d.TableView{
 						AssignTo:            &a.packTable,
 						Model:               a.packModel,
 						CheckBoxes:          true,
+						MultiSelection:      true,
 						AlternatingRowBG:    true,
 						ColumnsOrderable:    false,
 						ColumnsSizable:      true,
@@ -376,10 +391,23 @@ func (a *app) modPage(outputDir string) d.TabPage {
 						d.PushButton{Text: "全选可移除", MinSize: d.Size{Width: 100}, OnClicked: func() { a.modModel.SelectAllRemovable() }},
 						d.PushButton{Text: "全不选", MinSize: d.Size{Width: 76}, OnClicked: func() { a.modModel.Clear() }},
 					),
+					row(
+						d.Label{Text: "保留分类：", MinSize: d.Size{Width: 70}},
+						d.PushButton{Text: "确认保留", MinSize: d.Size{Width: 92}, OnClicked: func() { a.confirmKeepSelected(a.modModel, a.modTable, true) }},
+						d.PushButton{Text: "取消保留", MinSize: d.Size{Width: 92}, OnClicked: func() { a.confirmKeepSelected(a.modModel, a.modTable, false) }},
+						d.Label{Text: "选中行后标记；已确认保留的 Mod 会被锁定，不参与剔除", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+						d.Label{Text: "筛选", MinSize: d.Size{Width: 42}},
+						d.ComboBox{AssignTo: &a.modFilter, Model: []string{"全部", "自动剔除", "已确认保留", "未知", "仅客户端"}, CurrentIndex: 0, MinSize: d.Size{Width: 110}, OnCurrentIndexChanged: func() {
+							if a.modModel != nil && a.modFilter != nil {
+								a.modModel.SetStatusFilter(statusFilterValue(a.modFilter.CurrentIndex()))
+							}
+						}},
+					),
 					d.TableView{
 						AssignTo:            &a.modTable,
 						Model:               a.modModel,
 						CheckBoxes:          true,
+						MultiSelection:      true,
 						AlternatingRowBG:    true,
 						ColumnsOrderable:    false,
 						ColumnsSizable:      true,

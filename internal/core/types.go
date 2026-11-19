@@ -8,7 +8,7 @@ import (
 )
 
 // Version is the application version shown by the UI and CLI.
-const Version = "1.1.0"
+const Version = "1.2.0"
 
 // OutputFormat controls how a generated pack is written.
 type OutputFormat string
@@ -76,6 +76,8 @@ type Mod struct {
 	Risky bool
 	// ServerRequired is true for mods that declare a server-only environment.
 	ServerRequired bool
+	// KeepConfirmed means the user explicitly reviewed and chose to keep this mod.
+	KeepConfirmed bool
 	// Conflict is non-empty when the mod has a duplicate Mod ID or another
 	// conflict that should be reviewed before conversion.
 	Conflict string
@@ -158,6 +160,8 @@ type ServerSettings struct {
 	SimulationDistance int
 	LevelName          string
 	Gamemode           string
+	// Properties contains arbitrary server.properties keys edited by the user.
+	Properties map[string]string
 }
 
 // DefaultServerSettings returns safe defaults for a fresh server.

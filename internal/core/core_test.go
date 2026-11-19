@@ -766,17 +766,23 @@ func TestServerSettingsValidationAndProperties(t *testing.T) {
 	settings.SimulationDistance = 8
 	settings.LevelName = "testworld"
 	settings.Gamemode = "creative"
+	settings.Properties = map[string]string{
+		"enable-rcon":   "true",
+		"rcon.password": "secret",
+		"custom-key":    "custom-value",
+	}
 	if err := settings.Validate(); err != nil {
 		t.Fatal(err)
 	}
 	existing := []byte("# keep me\nserver-port=25565\ncustom-key=keep\n")
 	got := string(BuildServerProperties(existing, settings))
 	for _, want := range []string{
-		"custom-key=keep", "server-port=25566", "motd=Hello Pack2Server",
+		"custom-key=custom-value", "server-port=25566", "motd=Hello Pack2Server",
 		"max-players=42", "online-mode=false", "allow-flight=true",
 		"white-list=true", "pvp=false", "enable-command-block=false",
 		"difficulty=hard", "view-distance=12", "simulation-distance=8",
 		"level-name=testworld", "gamemode=creative",
+		"enable-rcon=true", "rcon.password=secret", "custom-key=custom-value",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)

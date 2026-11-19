@@ -612,3 +612,24 @@ func initialDir(current string) string {
 	}
 	return defaultOutputDir()
 }
+
+func (a *app) confirmKeepSelected(model *modTableModel, table *walk.TableView, keep bool) {
+	if table == nil || model == nil {
+		return
+	}
+	indexes := table.SelectedIndexes()
+	if len(indexes) == 0 && table.CurrentIndex() >= 0 {
+		indexes = []int{table.CurrentIndex()}
+	}
+	if len(indexes) == 0 {
+		walk.MsgBox(a.mw, "未选择 Mod", "请先在表格中选中要标记的行。", walk.MsgBoxOK|walk.MsgBoxIconInformation)
+		return
+	}
+	if keep {
+		model.ConfirmKeep(indexes)
+	} else {
+		model.UnconfirmKeep(indexes)
+	}
+	a.updateModPreview()
+	a.updatePackPreview()
+}

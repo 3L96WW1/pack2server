@@ -42,6 +42,7 @@ type serverWizard struct {
 	whiteList    *walk.CheckBox
 	pvp          *walk.CheckBox
 	commandBlock *walk.CheckBox
+	properties   map[string]string
 
 	settings *core.ServerSettings
 	coreOpts *core.CoreInstallOptions
@@ -57,7 +58,11 @@ func (a *app) openServerWizard() {
 		return
 	}
 	settings := a.pack.ExistingServerSettings()
-	w := &serverWizard{app: a, pack: a.pack, settings: &settings}
+	properties := core.DefaultServerPropertyValues()
+	for key, value := range settings.Properties {
+		properties[key] = value
+	}
+	w := &serverWizard{app: a, pack: a.pack, settings: &settings, properties: properties}
 	loaders := []string{"Forge", "NeoForge", "Fabric", "Quilt", "不安装"}
 	loaderIndex := 4
 	for i, name := range loaders {
@@ -119,7 +124,7 @@ func (a *app) openServerWizard() {
 				},
 			},
 			d.GroupBox{
-				Title:  "3  服务器规则",
+				Title:  "3  服务器配置与规则",
 				Layout: d.VBox{Margins: d.Margins{Left: 10, Top: 8, Right: 10, Bottom: 8}, Spacing: 6},
 				Children: []d.Widget{
 					row(
@@ -150,6 +155,10 @@ func (a *app) openServerWizard() {
 						d.CheckBox{AssignTo: &w.whiteList, Text: "白名单 white-list", Checked: settings.WhiteList},
 						d.CheckBox{AssignTo: &w.pvp, Text: "PVP", Checked: settings.PVP},
 						d.CheckBox{AssignTo: &w.commandBlock, Text: "命令方块", Checked: settings.CommandBlocks},
+					),
+					row(
+						d.PushButton{Text: "编辑全部 server.properties...", MinSize: d.Size{Width: 210}, OnClicked: w.openProperties},
+						d.Label{Text: "上面是快捷设置；点击这里可编辑完整键值表，包括 RCON、资源包、网络、性能等全部属性。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 					),
 				},
 			},
@@ -196,6 +205,90 @@ func (w *serverWizard) updateCoreEnabled() {
 	}
 }
 
+func (w *serverWizard) openProperties() {
+	w.properties = w.currentProperties()
+	values, ok := w.app.openPropertyEditor(w.properties)
+	if !ok {
+		return
+	}
+	w.properties = values
+	w.syncBasicFields()
+}
+
+func (w *serverWizard) currentProperties() map[string]string {
+	values := core.DefaultServerPropertyValues()
+	for key, value := range w.properties {
+		values[key] = value
+	}
+	set := func(key, value string) { values[key] = strings.TrimSpace(value) }
+	set("server-port", w.port.Text())
+	set("motd", w.motd.Text())
+	set("max-players", w.maxPlayers.Text())
+	set("online-mode", boolText(w.onlineMode.Checked()))
+	set("allow-flight", boolText(w.allowFlight.Checked()))
+	set("white-list", boolText(w.whiteList.Checked()))
+	set("pvp", boolText(w.pvp.Checked()))
+	set("enable-command-block", boolText(w.commandBlock.Checked()))
+	set("difficulty", difficultyValue(w.difficulty.CurrentIndex()))
+	set("view-distance", w.viewDistance.Text())
+	set("simulation-distance", w.simDistance.Text())
+	set("level-name", w.levelName.Text())
+	set("gamemode", gamemodeValue(w.gamemode.CurrentIndex()))
+	return values
+}
+
+func (w *serverWizard) syncBasicFields() {
+	if w.port == nil {
+		return
+	}
+	if v, ok := w.properties["server-port"]; ok {
+		_ = w.port.SetText(v)
+	}
+	if v, ok := w.properties["motd"]; ok {
+		_ = w.motd.SetText(v)
+	}
+	if v, ok := w.properties["max-players"]; ok {
+		_ = w.maxPlayers.SetText(v)
+	}
+	if v, ok := w.properties["view-distance"]; ok {
+		_ = w.viewDistance.SetText(v)
+	}
+	if v, ok := w.properties["simulation-distance"]; ok {
+		_ = w.simDistance.SetText(v)
+	}
+	if v, ok := w.properties["level-name"]; ok {
+		_ = w.levelName.SetText(v)
+	}
+	if v, ok := w.properties["online-mode"]; ok {
+		w.onlineMode.SetChecked(boolValue(v))
+	}
+	if v, ok := w.properties["allow-flight"]; ok {
+		w.allowFlight.SetChecked(boolValue(v))
+	}
+	if v, ok := w.properties["white-list"]; ok {
+		w.whiteList.SetChecked(boolValue(v))
+	}
+	if v, ok := w.properties["pvp"]; ok {
+		w.pvp.SetChecked(boolValue(v))
+	}
+	if v, ok := w.properties["enable-command-block"]; ok {
+		w.commandBlock.SetChecked(boolValue(v))
+	}
+	if v, ok := w.properties["difficulty"]; ok {
+		_ = w.difficulty.SetCurrentIndex(difficultyIndex(v))
+	}
+	if v, ok := w.properties["gamemode"]; ok {
+		_ = w.gamemode.SetCurrentIndex(gamemodeIndex(v))
+	}
+}
+
+func boolText(value bool) string {
+	if value {
+		return "true"
+	}
+	return "false"
+}
+
 func (w *serverWizard) submit(dlg *walk.Dialog) {
 	w.settings = &core.ServerSettings{
 		MemoryMin:          strings.TrimSpace(w.memMin.Text()),
@@ -214,6 +307,7 @@ func (w *serverWizard) submit(dlg *walk.Dialog) {
 		LevelName:          strings.TrimSpace(w.levelName.Text()),
 		Gamemode:           gamemodeValue(w.gamemode.CurrentIndex()),
 	}
+	w.settings.Properties = w.currentProperties()
 	if err := w.settings.Validate(); err != nil {
 		walk.MsgBox(w.app.mw, "设置不正确", err.Error(), walk.MsgBoxOK|walk.MsgBoxIconWarning)
 		return

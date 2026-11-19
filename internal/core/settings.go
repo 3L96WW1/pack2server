@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -55,7 +56,13 @@ func (s ServerSettings) Validate() error {
 // BuildServerProperties merges settings into an existing server.properties.
 // Unknown keys and comments are preserved.
 func BuildServerProperties(existing []byte, s ServerSettings) []byte {
-	desired := map[string]string{
+	desired := map[string]string{}
+	for key, value := range s.Properties {
+		if strings.TrimSpace(key) != "" {
+			desired[strings.TrimSpace(key)] = strings.TrimSpace(value)
+		}
+	}
+	for key, value := range map[string]string{
 		"server-port":          fmt.Sprintf("%d", s.Port),
 		"motd":                 s.MOTD,
 		"max-players":          fmt.Sprintf("%d", s.MaxPlayers),
@@ -69,6 +76,8 @@ func BuildServerProperties(existing []byte, s ServerSettings) []byte {
 		"simulation-distance":  fmt.Sprintf("%d", s.SimulationDistance),
 		"level-name":           s.LevelName,
 		"gamemode":             strings.ToLower(s.Gamemode),
+	} {
+		desired[key] = value
 	}
 	seen := make(map[string]bool)
 	lines := strings.Split(strings.ReplaceAll(string(existing), "\r\n", "\n"), "\n")
@@ -99,7 +108,18 @@ func BuildServerProperties(existing []byte, s ServerSettings) []byte {
 	} {
 		if !seen[key] {
 			out = append(out, key+"="+desired[key])
+			seen[key] = true
 		}
+	}
+	extra := make([]string, 0)
+	for key := range desired {
+		if !seen[key] {
+			extra = append(extra, key)
+		}
+	}
+	sort.Strings(extra)
+	for _, key := range extra {
+		out = append(out, key+"="+desired[key])
 	}
 	return []byte(strings.Join(out, "\n") + "\n")
 }
@@ -138,6 +158,12 @@ func (p *Pack) ExistingServerSettings() ServerSettings {
 		key, value, ok := strings.Cut(line, "=")
 		if ok {
 			values[strings.TrimSpace(key)] = strings.TrimSpace(value)
+		}
+	}
+	settings.Properties = make(map[string]string, len(values))
+	for key, value := range values {
+		if err := ValidateServerProperty(key, value); err == nil {
+			settings.Properties[key] = value
 		}
 	}
 	applyString := func(key string, dst *string) {
