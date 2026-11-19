@@ -139,6 +139,7 @@ func (a *app) run() error {
 	}
 
 	a.settings = loadAppSettings()
+	applyProxySetting(a.settings.HTTPProxy)
 	applyThemeDefaults(a.settings.Theme)
 	outputDir := a.settings.DefaultOutput
 	if outputDir == "" {

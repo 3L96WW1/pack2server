@@ -22,6 +22,7 @@ type appSettings struct {
 	ConfirmOverwrite    bool   `json:"confirm_overwrite"`
 	UseModrinth         bool   `json:"use_modrinth"`
 	DefaultAutoDownload bool   `json:"default_auto_download"`
+	HTTPProxy           string `json:"http_proxy"`
 }
 
 var settingMemoryRE = regexp.MustCompile(`(?i)^[1-9][0-9]*[MG]$`)
@@ -72,6 +73,7 @@ func (s *appSettings) normalize() {
 		s.DefaultPort = 25565
 	}
 	s.JavaPath = strings.TrimSpace(s.JavaPath)
+	s.HTTPProxy = strings.TrimSpace(s.HTTPProxy)
 	s.DefaultOutput = strings.TrimSpace(s.DefaultOutput)
 }
 
@@ -86,4 +88,15 @@ func saveAppSettings(s appSettings) error {
 		return err
 	}
 	return os.WriteFile(path, append(data, '\n'), 0o644)
+}
+
+func applyProxySetting(proxy string) {
+	proxy = strings.TrimSpace(proxy)
+	if proxy == "" {
+		_ = os.Unsetenv("HTTP_PROXY")
+		_ = os.Unsetenv("HTTPS_PROXY")
+		return
+	}
+	_ = os.Setenv("HTTP_PROXY", proxy)
+	_ = os.Setenv("HTTPS_PROXY", proxy)
 }

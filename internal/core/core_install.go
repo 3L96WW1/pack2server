@@ -170,3 +170,8 @@ func tailText(text string, max int) string {
 	}
 	return text[len(text)-max:]
 }
+
+// CoreInstallerURL returns the official installer URL for the selected loader.
+func CoreInstallerURL(loader, mcVersion, loaderVersion string) (string, error) {
+	return coreInstallerURL(loader, mcVersion, loaderVersion)
+}

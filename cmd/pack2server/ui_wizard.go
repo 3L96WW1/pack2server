@@ -121,11 +121,12 @@ func (a *app) openServerWizard() {
 						d.Label{Text: "安装器", MinSize: d.Size{Width: 68}},
 						d.LineEdit{AssignTo: &w.installer, CueBanner: "留空则自动下载官方安装器", StretchFactor: 1},
 						d.PushButton{Text: "浏览...", MinSize: d.Size{Width: 74}, OnClicked: w.chooseInstaller},
+						d.PushButton{Text: "下载页", MinSize: d.Size{Width: 74}, OnClicked: w.openInstallerPage},
 						d.Label{Text: "Java", MinSize: d.Size{Width: 42}},
 						d.LineEdit{AssignTo: &w.javaPath, Text: a.settings.JavaPath, CueBanner: "留空使用 PATH 中的 java", MinSize: d.Size{Width: 170}},
 						d.PushButton{Text: "浏览...", MinSize: d.Size{Width: 74}, OnClicked: w.chooseJava},
 					),
-					d.Label{Text: "手动修改加载器或版本会弹出确认；Quilt 自动安装暂未支持，可手动选择安装器。", TextColor: uiHintColor, EllipsisMode: d.EllipsisEnd},
+					d.Label{Text: "自动下载超时可点“下载页”用浏览器下载，再在“安装器”中选择本地文件；手动修改版本会有二次确认。", TextColor: uiHintColor, EllipsisMode: d.EllipsisEnd},
 				},
 			},
 			d.GroupBox{
@@ -551,4 +552,14 @@ func (a *app) clearPackWizardControls() {
 	a.packClean = nil
 	a.packScripts = nil
 	a.packServerCfg = nil
+}
+
+func (w *serverWizard) openInstallerPage() {
+	loader := w.loader.Text()
+	url, err := core.CoreInstallerURL(loader, strings.TrimSpace(w.mcVer.Text()), strings.TrimSpace(w.loaderVer.Text()))
+	if err != nil {
+		walk.MsgBox(w.dlg, "无法生成下载地址", err.Error(), walk.MsgBoxOK|walk.MsgBoxIconWarning)
+		return
+	}
+	openExternalURL(url)
 }

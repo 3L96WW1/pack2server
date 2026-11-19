@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const version = "1.4.0"
+const version = "1.4.1"
 
 func main() {
 	root, err := os.Getwd()

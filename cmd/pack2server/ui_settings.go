@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,7 +18,7 @@ import (
 func (a *app) openSettings() {
 	s := a.settings
 	var dlg *walk.Dialog
-	var outEdit, memMin, memMax, portEdit, javaEdit *walk.LineEdit
+	var outEdit, memMin, memMax, portEdit, javaEdit, proxyEdit *walk.LineEdit
 	var autoOpen, confirmOverwrite, useModrinth, autoDownload *walk.CheckBox
 	var themeCombo, javaMajor *walk.ComboBox
 	var javaStatus *walk.Label
@@ -78,6 +79,17 @@ func (a *app) openSettings() {
 										d.Label{Text: "默认端口", MinSize: d.Size{Width: 68}},
 										d.LineEdit{AssignTo: &portEdit, Text: strconv.Itoa(s.DefaultPort), MinSize: d.Size{Width: 80}},
 									),
+								},
+							},
+							d.GroupBox{
+								Title:  "网络",
+								Layout: d.VBox{Margins: d.Margins{Left: 10, Top: 8, Right: 10, Bottom: 8}, Spacing: 6},
+								Children: []d.Widget{
+									row(
+										d.Label{Text: "HTTP 代理", MinSize: d.Size{Width: 68}},
+										d.LineEdit{AssignTo: &proxyEdit, Text: s.HTTPProxy, CueBanner: "可选，例如 http://127.0.0.1:7890", StretchFactor: 1},
+									),
+									d.Label{Text: "用于下载 NeoForge/Fabric 安装器和 Java；没有代理请留空。", TextColor: uiHintColor, EllipsisMode: d.EllipsisEnd},
 								},
 							},
 							d.GroupBox{
@@ -187,6 +199,7 @@ func (a *app) openSettings() {
 				d.PushButton{AssignTo: &saveBtn, Text: "保存设置", MinSize: d.Size{Width: 110}, OnClicked: func() {
 					newSettings := s
 					newSettings.JavaPath = strings.TrimSpace(javaEdit.Text())
+					newSettings.HTTPProxy = strings.TrimSpace(proxyEdit.Text())
 					newSettings.DefaultOutput = strings.TrimSpace(outEdit.Text())
 					newSettings.DefaultMemoryMin = strings.TrimSpace(memMin.Text())
 					newSettings.DefaultMemoryMax = strings.TrimSpace(memMax.Text())
@@ -217,6 +230,7 @@ func (a *app) openSettings() {
 					}
 					themeChanged := newSettings.Theme != a.settings.Theme
 					a.settings = newSettings
+					applyProxySetting(newSettings.HTTPProxy)
 					if newSettings.DefaultOutput != "" {
 						a.defaultOutputDir = newSettings.DefaultOutput
 					}
@@ -252,4 +266,11 @@ func openPath(path string) {
 
 func settingsSummary(s appSettings) string {
 	return fmt.Sprintf("Java: %s · 主题: %s", fallbackText(s.JavaPath), s.Theme)
+}
+
+func openExternalURL(url string) {
+	if url == "" {
+		return
+	}
+	_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
