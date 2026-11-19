@@ -13,3 +13,6 @@ release/*.zip
 Thumbs.db
 .idea/
 .vscode/
+
+# Local repository archive
+release/*.bundle
