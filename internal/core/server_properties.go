@@ -22,7 +22,7 @@ func KnownServerProperties() []ServerProperty {
 	return []ServerProperty{
 		{Key: "server-port", Label: "服务器端口", Type: "int", Default: "25565", Description: "客户端连接端口，默认 25565"},
 		{Key: "server-ip", Label: "绑定 IP", Type: "string", Default: "", Description: "留空表示监听所有网卡；一般不要填写内网 IP"},
-		{Key: "motd", Label: "服务器描述", Type: "string", Default: "Pack2Server Server", Description: "服务器列表显示的描述，支持颜色代码"},
+		{Key: "motd", Label: "服务器描述", Type: "string", Default: "A Minecraft Server", Description: "服务器列表显示的描述，支持颜色代码"},
 		{Key: "max-players", Label: "最大玩家数", Type: "int", Default: "20", Description: "允许同时在线的最大玩家数量"},
 		{Key: "online-mode", Label: "正版验证", Type: "bool", Default: "true", Description: "是否验证 Mojang 登录；离线服需设为 false"},
 		{Key: "white-list", Label: "启用白名单", Type: "bool", Default: "false", Description: "只允许 whitelist.json 中的玩家进入"},
@@ -131,4 +131,44 @@ func ValidateServerProperty(key, value string) error {
 		return nil
 	}
 	return validateServerPropertyValue(p, value)
+}
+
+// MOTDColorPreset is a Minecraft text color that can be applied to the MOTD.
+type MOTDColorPreset struct {
+	Name string
+	Code string
+}
+
+func MOTDColorPresets() []MOTDColorPreset {
+	return []MOTDColorPreset{
+		{"默认（白色）", "f"},
+		{"黑色", "0"},
+		{"深蓝色", "1"},
+		{"深绿色", "2"},
+		{"青色", "3"},
+		{"深红色", "4"},
+		{"紫色", "5"},
+		{"金色", "6"},
+		{"灰色", "7"},
+		{"深灰色", "8"},
+		{"蓝色", "9"},
+		{"绿色", "a"},
+		{"亮青色", "b"},
+		{"红色", "c"},
+		{"粉色", "d"},
+		{"黄色", "e"},
+	}
+}
+
+// ApplyMOTDColor prefixes text with a Minecraft color code, replacing an
+// existing leading color code.
+func ApplyMOTDColor(text, code string) string {
+	text = strings.TrimSpace(text)
+	if strings.HasPrefix(text, "§") && len([]rune(text)) >= 2 {
+		text = string([]rune(text)[2:])
+	}
+	if code == "" {
+		return text
+	}
+	return "§" + code + text
 }

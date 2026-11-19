@@ -75,6 +75,7 @@ type app struct {
 	busy             bool
 	lastOutput       string
 	defaultOutputDir string
+	settings         appSettings
 	lastProgress     time.Time
 	iconTempPath     string
 }
@@ -137,7 +138,12 @@ func (a *app) run() error {
 		log.Printf("compatibility warning: %v", err)
 	}
 
-	outputDir := defaultOutputDir()
+	a.settings = loadAppSettings()
+	applyThemeDefaults(a.settings.Theme)
+	outputDir := a.settings.DefaultOutput
+	if outputDir == "" {
+		outputDir = defaultOutputDir()
+	}
 	var mw *walk.MainWindow
 	err := d.MainWindow{
 		AssignTo:    &mw,
@@ -145,29 +151,31 @@ func (a *app) run() error {
 		Size:        d.Size{Width: 1160, Height: 880},
 		MinSize:     d.Size{Width: 980, Height: 740},
 		Font:        d.Font{Family: uiFontFamily, PointSize: 9},
+		Background:  d.SolidColorBrush{Color: uiPageBackground},
 		Layout:      d.VBox{MarginsZero: true, SpacingZero: true},
 		OnDropFiles: a.onDropFiles,
 		Children: []d.Widget{
 			d.Composite{
 				MinSize:    d.Size{Height: 64},
-				Background: d.SolidColorBrush{Color: walk.RGB(20, 48, 44)},
+				Background: d.SolidColorBrush{Color: uiHeaderBG},
 				Layout:     d.HBox{Margins: d.Margins{Left: 22, Top: 12, Right: 22, Bottom: 12}, Spacing: 12},
 				Children: []d.Widget{
 					d.Label{
 						Text:      "Pack2Server",
 						Font:      d.Font{Family: "Segoe UI", PointSize: 20, Bold: true},
-						TextColor: walk.RGB(244, 250, 247),
+						TextColor: uiHeaderText,
 					},
 					d.Label{
 						Text:      "客户端整合包  →  服务端整合包",
 						Font:      d.Font{Family: uiFontFamily, PointSize: 10},
-						TextColor: walk.RGB(166, 205, 194),
+						TextColor: uiHeaderSubtext,
 					},
 					d.HSpacer{},
 					d.Label{
 						Text:      "v" + core.Version + "  ·  Windows",
-						TextColor: walk.RGB(166, 205, 194),
+						TextColor: uiHeaderSubtext,
 					},
+					d.PushButton{Text: "设置", MinSize: d.Size{Width: 72, Height: 28}, OnClicked: a.openSettings},
 				},
 			},
 			d.TabWidget{
@@ -185,6 +193,7 @@ func (a *app) run() error {
 		return err
 	}
 	a.mw = mw
+	applyThemeToContent(a.tabs)
 	mw.Starting().Attach(func() {
 		win.ShowWindow(mw.Handle(), win.SW_MAXIMIZE)
 	})
@@ -208,7 +217,7 @@ func (a *app) run() error {
 
 func (a *app) packPage(outputDir string) d.TabPage {
 	a.defaultOutputDir = outputDir
-	hintColor := walk.RGB(92, 104, 100)
+	hintColor := uiHintColor
 	return d.TabPage{
 		Title:  "整合包转换",
 		Layout: d.VBox{Margins: d.Margins{Left: 14, Top: 12, Right: 14, Bottom: 10}, Spacing: 8},
@@ -244,7 +253,7 @@ func (a *app) packPage(outputDir string) d.TabPage {
 						TextColor: hintColor,
 					},
 					row(
-						d.CheckBox{AssignTo: &a.packOnline, Text: "使用 Modrinth 指纹联网识别（推荐）", Checked: true},
+						d.CheckBox{AssignTo: &a.packOnline, Text: "使用 Modrinth 指纹联网识别（推荐）", Checked: a.settings.UseModrinth},
 						d.Label{Text: "关闭后仅使用本地元数据与内置规则；Modrinth .mrpack 仍必须联网下载文件。", TextColor: hintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 					),
 				},
@@ -318,7 +327,7 @@ func (a *app) packPage(outputDir string) d.TabPage {
 }
 
 func (a *app) modPage(outputDir string) d.TabPage {
-	hintColor := walk.RGB(92, 104, 100)
+	hintColor := uiHintColor
 	return d.TabPage{
 		Title:  "Mod 清理",
 		Layout: d.VBox{Margins: d.Margins{Left: 14, Top: 12, Right: 14, Bottom: 10}, Spacing: 8},

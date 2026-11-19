@@ -281,7 +281,9 @@ func (a *app) startConvertPackWith(settings *core.ServerSettings, coreOpts *core
 	}
 	overwrite := false
 	if _, err := os.Lstat(target); err == nil {
-		if walk.MsgBox(a.mw, "覆盖输出", "目标已存在：\n"+target+"\n\n是否覆盖？", walk.MsgBoxYesNo|walk.MsgBoxIconQuestion) != walk.DlgCmdYes {
+		if !a.settings.ConfirmOverwrite {
+			overwrite = true
+		} else if walk.MsgBox(a.mw, "覆盖输出", "目标已存在：\n"+target+"\n\n是否覆盖？", walk.MsgBoxYesNo|walk.MsgBoxIconQuestion) != walk.DlgCmdYes {
 			return
 		}
 		overwrite = true
@@ -318,6 +320,9 @@ func (a *app) startConvertPackWith(settings *core.ServerSettings, coreOpts *core
 			}
 			a.lastOutput = result.OutputPath
 			a.openBtn.SetEnabled(true)
+			if a.settings.AutoOpenOutput {
+				openPath(result.OutputPath)
+			}
 			a.setBusy(false, "服务端整合包已生成")
 			walk.MsgBox(a.mw, "生成完成", a.convertMessage(result), walk.MsgBoxOK|walk.MsgBoxIconInformation)
 		})

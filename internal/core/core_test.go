@@ -886,3 +886,18 @@ func TestConvertInstallsCoreWithFakeJava(t *testing.T) {
 		t.Fatalf("fake core output missing: %v", err)
 	}
 }
+
+func TestMOTDDefaultsAndColors(t *testing.T) {
+	if got := DefaultServerSettings().MOTD; got != "A Minecraft Server" {
+		t.Fatalf("default MOTD = %q", got)
+	}
+	if got := ApplyMOTDColor("Hello", "c"); got != "§cHello" {
+		t.Fatalf("colored MOTD = %q", got)
+	}
+	if got := ApplyMOTDColor("§aHello", "b"); got != "§bHello" {
+		t.Fatalf("recolored MOTD = %q", got)
+	}
+	if len(MOTDColorPresets()) < 16 {
+		t.Fatal("expected 16 Minecraft colors")
+	}
+}

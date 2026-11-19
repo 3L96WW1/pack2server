@@ -8,7 +8,7 @@ import (
 )
 
 // Version is the application version shown by the UI and CLI.
-const Version = "1.3.0"
+const Version = "1.4.0"
 
 // OutputFormat controls how a generated pack is written.
 type OutputFormat string
@@ -168,7 +168,7 @@ func DefaultServerSettings() ServerSettings {
 		MemoryMin:          "4G",
 		MemoryMax:          "4G",
 		Port:               25565,
-		MOTD:               "Pack2Server Server",
+		MOTD:               "A Minecraft Server",
 		MaxPlayers:         20,
 		OnlineMode:         true,
 		AllowFlight:        false,

@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/lxn/walk"
@@ -38,6 +39,7 @@ type serverWizard struct {
 	propValue  *walk.LineEdit
 	propChoice *walk.ComboBox
 	propState  *walk.Label
+	motdColor  *walk.ComboBox
 
 	summary  *walk.Label
 	settings *core.ServerSettings
@@ -55,6 +57,9 @@ func (a *app) openServerWizard() {
 	}
 	settings := a.pack.ExistingServerSettings()
 	properties := core.DefaultServerPropertyValues()
+	if _, exists := settings.Properties["server-port"]; !exists && a.settings.DefaultPort > 0 {
+		properties["server-port"] = strconv.Itoa(a.settings.DefaultPort)
+	}
 	for key, value := range settings.Properties {
 		properties[key] = value
 	}
@@ -86,12 +91,12 @@ func (a *app) openServerWizard() {
 				Children: []d.Widget{
 					row(
 						d.Label{Text: "最小内存", MinSize: d.Size{Width: 68}},
-						d.LineEdit{AssignTo: &w.memMin, Text: "4G", MinSize: d.Size{Width: 100}, OnTextChanged: func() { w.updateMemoryState() }},
-						d.Label{AssignTo: &w.memMinState, Text: "默认", MinSize: d.Size{Width: 46}, TextColor: walk.RGB(92, 104, 100)},
+						d.LineEdit{AssignTo: &w.memMin, Text: a.settings.DefaultMemoryMin, MinSize: d.Size{Width: 100}, OnTextChanged: func() { w.updateMemoryState() }},
+						d.Label{AssignTo: &w.memMinState, Text: "默认", MinSize: d.Size{Width: 46}, TextColor: uiHintColor},
 						d.Label{Text: "最大内存", MinSize: d.Size{Width: 68}},
-						d.LineEdit{AssignTo: &w.memMax, Text: "4G", MinSize: d.Size{Width: 100}, OnTextChanged: func() { w.updateMemoryState() }},
-						d.Label{AssignTo: &w.memMaxState, Text: "默认", MinSize: d.Size{Width: 46}, TextColor: walk.RGB(92, 104, 100)},
-						d.Label{Text: "格式：512M / 4G / 8G；不要超过宿主机可用内存。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+						d.LineEdit{AssignTo: &w.memMax, Text: a.settings.DefaultMemoryMax, MinSize: d.Size{Width: 100}, OnTextChanged: func() { w.updateMemoryState() }},
+						d.Label{AssignTo: &w.memMaxState, Text: "默认", MinSize: d.Size{Width: 46}, TextColor: uiHintColor},
+						d.Label{Text: "格式：512M / 4G / 8G；不要超过宿主机可用内存。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 					),
 				},
 			},
@@ -101,8 +106,8 @@ func (a *app) openServerWizard() {
 				Children: []d.Widget{
 					row(
 						d.CheckBox{AssignTo: &w.installCore, Text: "安装服务端核心（需要 Java）", Checked: install, OnCheckedChanged: func() { w.updateCoreEnabled() }},
-						d.CheckBox{AssignTo: &w.autoDownload, Text: "自动下载官方安装器", Checked: true},
-						d.Label{Text: "自动安装需要 Java 17/21 和网络连接。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+						d.CheckBox{AssignTo: &w.autoDownload, Text: "自动下载官方安装器", Checked: a.settings.DefaultAutoDownload},
+						d.Label{Text: "自动安装需要 Java 17/21 和网络连接。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 					),
 					row(
 						d.Label{Text: "加载器", MinSize: d.Size{Width: 68}},
@@ -117,10 +122,10 @@ func (a *app) openServerWizard() {
 						d.LineEdit{AssignTo: &w.installer, CueBanner: "留空则自动下载官方安装器", StretchFactor: 1},
 						d.PushButton{Text: "浏览...", MinSize: d.Size{Width: 74}, OnClicked: w.chooseInstaller},
 						d.Label{Text: "Java", MinSize: d.Size{Width: 42}},
-						d.LineEdit{AssignTo: &w.javaPath, CueBanner: "留空使用 PATH 中的 java", MinSize: d.Size{Width: 170}},
+						d.LineEdit{AssignTo: &w.javaPath, Text: a.settings.JavaPath, CueBanner: "留空使用 PATH 中的 java", MinSize: d.Size{Width: 170}},
 						d.PushButton{Text: "浏览...", MinSize: d.Size{Width: 74}, OnClicked: w.chooseJava},
 					),
-					d.Label{Text: "手动修改加载器或版本会弹出确认；Quilt 自动安装暂未支持，可手动选择安装器。", TextColor: walk.RGB(92, 104, 100), EllipsisMode: d.EllipsisEnd},
+					d.Label{Text: "手动修改加载器或版本会弹出确认；Quilt 自动安装暂未支持，可手动选择安装器。", TextColor: uiHintColor, EllipsisMode: d.EllipsisEnd},
 				},
 			},
 			d.GroupBox{
@@ -154,11 +159,17 @@ func (a *app) openServerWizard() {
 						d.PushButton{Text: "恢复默认", MinSize: d.Size{Width: 88}, OnClicked: func() { w.resetProperty() }},
 						d.PushButton{Text: "新增自定义键", MinSize: d.Size{Width: 112}, OnClicked: func() { a.addCustomProperty(dlg, w.propModel) }},
 					),
-					d.Label{AssignTo: &w.propState, Text: "选择上方属性后修改；布尔值和固定选项使用下拉选择，端口、描述等自定义值使用输入框。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+					row(
+						d.Label{Text: "MOTD 颜色", MinSize: d.Size{Width: 70}},
+						d.ComboBox{AssignTo: &w.motdColor, Model: motdColorNames(), MinSize: d.Size{Width: 130}},
+						d.PushButton{Text: "应用颜色", MinSize: d.Size{Width: 88}, OnClicked: func() { w.applyMOTDColor() }},
+						d.Label{Text: "选中 motd 属性后使用；会给描述加上 Minecraft 颜色代码。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+					),
+					d.Label{AssignTo: &w.propState, Text: "选择上方属性后修改；布尔值和固定选项使用下拉选择，端口、描述等自定义值使用输入框。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				},
 			},
 			row(
-				d.Label{Text: "内存和配置会写入 user_jvm_args.txt 与 server.properties。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+				d.Label{Text: "内存和配置会写入 user_jvm_args.txt 与 server.properties。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				d.PushButton{AssignTo: &nextBtn, Text: "下一步：概览与输出", MinSize: d.Size{Width: 190}, OnClicked: func() {
 					if !w.applyProperty(false) {
 						return
@@ -194,7 +205,7 @@ func (a *app) openServerWizard() {
 						d.LineEdit{AssignTo: &a.packName, Text: "ServerFiles", MinSize: d.Size{Width: 180}, MaxLength: 100, OnTextChanged: a.updatePackPreview},
 						d.CheckBox{AssignTo: &a.packAddVersion, Text: "添加版本号", OnCheckedChanged: func() { a.toggleVersion(a.packAddVersion, a.packVersion); a.updatePackPreview() }},
 						d.LineEdit{AssignTo: &a.packVersion, Text: "1.0.0", MinSize: d.Size{Width: 96}, MaxLength: 40, OnTextChanged: a.updatePackPreview},
-						d.Label{AssignTo: &a.packPreview, Text: "输出：ServerFiles.zip", StretchFactor: 1, TextColor: walk.RGB(92, 104, 100), EllipsisMode: d.EllipsisEnd},
+						d.Label{AssignTo: &a.packPreview, Text: "输出：ServerFiles.zip", StretchFactor: 1, TextColor: uiHintColor, EllipsisMode: d.EllipsisEnd},
 					),
 					row(
 						d.Label{Text: "格式", MinSize: d.Size{Width: 62}},
@@ -206,7 +217,7 @@ func (a *app) openServerWizard() {
 				},
 			},
 			row(
-				d.Label{Text: "首次启动前请备份；自动识别不可能覆盖所有 Mod。", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+				d.Label{Text: "首次启动前请备份；自动识别不可能覆盖所有 Mod。", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				d.PushButton{AssignTo: &backBtn, Text: "上一步", MinSize: d.Size{Width: 82}, OnClicked: func() { w.tabs.SetCurrentIndex(0) }},
 				d.PushButton{AssignTo: &startBtn, Text: "开始输出生成", MinSize: d.Size{Width: 150, Height: 34}, OnClicked: func() { w.finish(dlg) }},
 			),
@@ -223,7 +234,7 @@ func (a *app) openServerWizard() {
 		Children: []d.Widget{
 			d.TabWidget{AssignTo: &w.tabs, StretchFactor: 1, Pages: []d.TabPage{pageConfig, pageOutput}},
 			row(
-				d.Label{Text: "步骤：选择 Mod → 服务端配置 → 概览与输出", TextColor: walk.RGB(92, 104, 100), StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+				d.Label{Text: "步骤：选择 Mod → 服务端配置 → 概览与输出", TextColor: uiHintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				d.PushButton{AssignTo: &cancelBtn, Text: "取消", MinSize: d.Size{Width: 82}, OnClicked: func() { dlg.Cancel() }},
 			),
 		},
@@ -232,6 +243,7 @@ func (a *app) openServerWizard() {
 		return
 	}
 	w.dlg = dlg
+	applyThemeToContent(w.tabs)
 	w.tabs.CurrentIndexChanged().Attach(func() {
 		if w.tabs.CurrentIndex() == 1 {
 			w.updateSummary()
@@ -322,6 +334,9 @@ func (w *serverWizard) loadProperty() {
 		w.propValue.SetVisible(true)
 		_ = w.propValue.SetText(row.Value)
 	}
+	if w.motdColor != nil {
+		w.motdColor.SetEnabled(row.Prop.Key == "motd")
+	}
 	status := "默认"
 	if row.Custom {
 		status = "自定义"
@@ -376,6 +391,35 @@ func (w *serverWizard) resetProperty() {
 	w.propModel.PublishRowsReset()
 	_ = w.propTable.SetCurrentIndex(idx)
 	w.loadProperty()
+}
+
+func (w *serverWizard) applyMOTDColor() {
+	idx := w.propTable.CurrentIndex()
+	if idx < 0 || idx >= len(w.propModel.rows) || w.propModel.rows[idx].Prop.Key != "motd" {
+		walk.MsgBox(w.dlg, "请选择 motd", "请先在属性表中选中 motd，再应用颜色。", walk.MsgBoxOK|walk.MsgBoxIconInformation)
+		return
+	}
+	presets := core.MOTDColorPresets()
+	code := ""
+	if w.motdColor != nil && w.motdColor.CurrentIndex() >= 0 && w.motdColor.CurrentIndex() < len(presets) {
+		code = presets[w.motdColor.CurrentIndex()].Code
+	}
+	value := core.ApplyMOTDColor(w.propModel.rows[idx].Value, code)
+	if err := w.propModel.SetValue(idx, value); err != nil {
+		walk.MsgBox(w.dlg, "应用颜色失败", err.Error(), walk.MsgBoxOK|walk.MsgBoxIconWarning)
+		return
+	}
+	_ = w.propTable.SetCurrentIndex(idx)
+	w.loadProperty()
+}
+
+func motdColorNames() []string {
+	presets := core.MOTDColorPresets()
+	out := make([]string, 0, len(presets))
+	for _, preset := range presets {
+		out = append(out, preset.Name+"  §"+preset.Code)
+	}
+	return out
 }
 
 func (w *serverWizard) updateSummary() {
