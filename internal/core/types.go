@@ -8,7 +8,7 @@ import (
 )
 
 // Version is the application version shown by the UI and CLI.
-const Version = "1.2.1"
+const Version = "1.3.0"
 
 // OutputFormat controls how a generated pack is written.
 type OutputFormat string

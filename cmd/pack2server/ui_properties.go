@@ -16,8 +16,9 @@ import (
 )
 
 type propertyRow struct {
-	Prop  core.ServerProperty
-	Value string
+	Prop   core.ServerProperty
+	Value  string
+	Custom bool
 }
 
 type propertyTableModel struct {
@@ -36,10 +37,24 @@ func (m *propertyTableModel) Value(row, col int) interface{} {
 	case 0:
 		return p.Prop.Key
 	case 1:
+		if p.Prop.Type == "bool" {
+			if p.Value == "true" {
+				return "是"
+			}
+			return "否"
+		}
 		return p.Value
 	case 2:
 		return p.Prop.Type
 	case 3:
+		if p.Custom {
+			return "自定义"
+		}
+		if p.Value == p.Prop.Default {
+			return "默认"
+		}
+		return "已修改"
+	case 4:
 		return p.Prop.Label + " — " + p.Prop.Description
 	default:
 		return ""
@@ -65,7 +80,7 @@ func (m *propertyTableModel) Reset(values map[string]string) {
 	}
 	sort.Strings(custom)
 	for _, key := range custom {
-		m.rows = append(m.rows, &propertyRow{Prop: core.ServerProperty{Key: key, Label: "自定义", Type: "string", Description: "自定义 server.properties 键"}, Value: values[key]})
+		m.rows = append(m.rows, &propertyRow{Prop: core.ServerProperty{Key: key, Label: "自定义", Type: "string", Description: "自定义 server.properties 键"}, Value: values[key], Custom: true})
 	}
 	m.PublishRowsReset()
 }
@@ -96,7 +111,7 @@ func (m *propertyTableModel) AddCustom(key, value string) error {
 	if err := core.ValidateServerProperty(key, value); err != nil {
 		return err
 	}
-	m.rows = append(m.rows, &propertyRow{Prop: core.ServerProperty{Key: key, Label: "自定义", Type: "string", Description: "自定义 server.properties 键"}, Value: strings.TrimSpace(value)})
+	m.rows = append(m.rows, &propertyRow{Prop: core.ServerProperty{Key: key, Label: "自定义", Type: "string", Description: "自定义 server.properties 键"}, Value: strings.TrimSpace(value), Custom: true})
 	m.PublishRowsReset()
 	return nil
 }
@@ -180,7 +195,8 @@ func (a *app) openPropertyEditor(initial map[string]string) (map[string]string, 
 					{Title: "键", Width: 210},
 					{Title: "值", Width: 190},
 					{Title: "类型", Width: 70},
-					{Title: "说明", Width: 430},
+					{Title: "状态", Width: 70},
+					{Title: "说明", Width: 360},
 				},
 				OnCurrentIndexChanged: func() { loadSelected() },
 			},
@@ -259,4 +275,14 @@ func intValue(text string, fallback int) int {
 		return fallback
 	}
 	return n
+}
+
+func (m *propertyTableModel) ModifiedCount() int {
+	count := 0
+	for _, row := range m.rows {
+		if row.Custom || row.Value != row.Prop.Default {
+			count++
+		}
+	}
+	return count
 }

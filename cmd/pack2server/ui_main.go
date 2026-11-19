@@ -72,10 +72,11 @@ type app struct {
 	mods          *core.ModsSession
 	modInputs     []string
 
-	busy         bool
-	lastOutput   string
-	lastProgress time.Time
-	iconTempPath string
+	busy             bool
+	lastOutput       string
+	defaultOutputDir string
+	lastProgress     time.Time
+	iconTempPath     string
 }
 
 func main() {
@@ -206,11 +207,17 @@ func (a *app) run() error {
 }
 
 func (a *app) packPage(outputDir string) d.TabPage {
+	a.defaultOutputDir = outputDir
 	hintColor := walk.RGB(92, 104, 100)
 	return d.TabPage{
 		Title:  "整合包转换",
 		Layout: d.VBox{Margins: d.Margins{Left: 14, Top: 12, Right: 14, Bottom: 10}, Spacing: 8},
 		Children: []d.Widget{
+			d.Label{
+				Text:      "步骤 1 / 3 · 选择整合包并确认要剔除的 Mod",
+				Font:      d.Font{Family: uiFontFamily, PointSize: 11, Bold: true},
+				TextColor: walk.RGB(28, 78, 68),
+			},
 			d.GroupBox{
 				Title:  "1  选择客户端整合包",
 				Layout: d.VBox{Margins: d.Margins{Left: 10, Top: 8, Right: 10, Bottom: 8}, Spacing: 6},
@@ -236,6 +243,10 @@ func (a *app) packPage(outputDir string) d.TabPage {
 						Text:      "支持 CurseForge ZIP、普通整合包 ZIP、Modrinth .mrpack、MultiMC / Prism 实例文件夹。也可以直接把文件拖入窗口。",
 						TextColor: hintColor,
 					},
+					row(
+						d.CheckBox{AssignTo: &a.packOnline, Text: "使用 Modrinth 指纹联网识别（推荐）", Checked: true},
+						d.Label{Text: "关闭后仅使用本地元数据与内置规则；Modrinth .mrpack 仍必须联网下载文件。", TextColor: hintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
+					),
 				},
 			},
 			d.GroupBox{
@@ -292,41 +303,7 @@ func (a *app) packPage(outputDir string) d.TabPage {
 						TextColor: hintColor,
 					},
 				},
-			},
-			d.GroupBox{
-				Title:  "3  输出设置",
-				Layout: d.VBox{Margins: d.Margins{Left: 10, Top: 8, Right: 10, Bottom: 8}, Spacing: 6},
-				Children: []d.Widget{
-					row(
-						d.Label{Text: "输出位置", MinSize: d.Size{Width: 62}},
-						d.LineEdit{AssignTo: &a.packOut, Text: outputDir, StretchFactor: 1, OnTextChanged: a.updatePackPreview},
-						d.PushButton{Text: "浏览...", MinSize: d.Size{Width: 82}, OnClicked: func() { a.chooseOutputDir(a.packOut) }},
-					),
-					row(
-						d.Label{Text: "包名", MinSize: d.Size{Width: 62}},
-						d.LineEdit{AssignTo: &a.packName, Text: "ServerFiles", MinSize: d.Size{Width: 180}, MaxLength: 100, OnTextChanged: a.updatePackPreview},
-						d.CheckBox{
-							AssignTo:         &a.packAddVersion,
-							Text:             "添加版本号",
-							OnCheckedChanged: func() { a.toggleVersion(a.packAddVersion, a.packVersion); a.updatePackPreview() },
-						},
-						d.LineEdit{AssignTo: &a.packVersion, Text: "1.0.0", MinSize: d.Size{Width: 96}, MaxLength: 40, OnTextChanged: a.updatePackPreview},
-						d.Label{AssignTo: &a.packPreview, Text: "输出：ServerFiles.zip", StretchFactor: 1, TextColor: hintColor, EllipsisMode: d.EllipsisEnd},
-					),
-					row(
-						d.Label{Text: "格式", MinSize: d.Size{Width: 62}},
-						d.ComboBox{AssignTo: &a.packFormat, Model: []string{"ZIP 压缩包（推荐）", "文件夹"}, CurrentIndex: 0, MinSize: d.Size{Width: 190}, OnCurrentIndexChanged: a.updatePackPreview},
-						d.CheckBox{AssignTo: &a.packClean, Text: "清理光影 / 材质 / 日志 / 截图等客户端资源", Checked: true},
-						d.CheckBox{AssignTo: &a.packScripts, Text: "生成 Windows / Linux 启动脚本", Checked: true},
-						d.CheckBox{AssignTo: &a.packServerCfg, Text: "生成 server.properties / eula / 内存参数", Checked: true},
-					),
-					row(
-						d.CheckBox{AssignTo: &a.packOnline, Text: "使用 Modrinth 指纹联网识别（推荐）", Checked: true},
-						d.Label{Text: "关闭后仅使用本地元数据与内置规则；Modrinth .mrpack 仍必须联网下载文件。", TextColor: hintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
-					),
-				},
-			},
-			row(
+			}, row(
 				d.Label{Text: "首次启动前请备份；自动识别不可能覆盖所有 Mod。", TextColor: hintColor, StretchFactor: 1, EllipsisMode: d.EllipsisEnd},
 				d.PushButton{
 					AssignTo:  &a.packConvertBtn,
@@ -482,8 +459,12 @@ func (a *app) footer() d.Widget {
 }
 
 func (a *app) setDefaults() {
-	a.packVersion.SetEnabled(false)
-	a.modVersion.SetEnabled(false)
+	if a.packVersion != nil {
+		a.packVersion.SetEnabled(false)
+	}
+	if a.modVersion != nil {
+		a.modVersion.SetEnabled(false)
+	}
 	a.packConvertBtn.SetEnabled(false)
 	a.modConvertBtn.SetEnabled(false)
 	a.openBtn.SetEnabled(false)
